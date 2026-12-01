@@ -538,3 +538,15 @@ test('home-relative paths are expanded before matching', async () => {
   const tilde = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find ~ -name x' }, agent })
   assert.equal(tilde.decision && tilde.decision.kind, 'deny', '~ must expand to the home directory')
 })
+
+// ---------- 引号内的远程命令不能当成本地命令 ----------
+test('remote commands inside quotes are not treated as local commands', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-ssh', header: { cwd: '/work' } } }
+  const ssh = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'ssh mn "rm -f /root/a; rm -rf /root/b"' }, agent })
+  assert.notEqual(ssh.decision && ssh.decision.kind, 'deny', 'a remote rm is not a local rm')
+  const local = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'rm -rf /root/b' }, agent })
+  assert.equal(local.decision && local.decision.kind, 'deny', 'a local absolute rm is still denied')
+  const localSemi = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'true; rm -rf /etc/x' }, agent })
+  assert.equal(localSemi.decision && localSemi.decision.kind, 'deny', 'unquoted separators still split into segments')
+})

@@ -180,3 +180,7 @@ ode --test) + GitHub Actions CI.
 - **包装与内层 shell 不再能藏住全盘扫描。** 匹配前剥离 `sudo`/`env`/`command`/`exec`/`nohup`/`nice`/`time`/`stdbuf`/`timeout N` 这些透明前缀，并把 `bash -c "…"` / `sh -c '…'` / `eval "…"` 的内层命令一起纳入匹配：`sudo find /etc`、`bash -c "find /etc"`、`timeout 5 find /etc` 都会被拦，而 `bash -c "find /work/src"` 照常放行。 / Wrappers no longer hide scans: transparent prefixes are stripped and nested shell payloads are matched too.
 - **`$HOME` / `${PWD}` / `~` 在匹配前展开。** `find $HOME`、`find ~` 现在与绝对路径写法等价，越界即拦。 / Home and PWD variables plus `~` are expanded before matching.
 - 测试 73 → 75。 / Tests: 73 → 75.
+## 2.4.8
+
+- **引号内的远程命令不再被当成本地命令。** `ssh mn "rm -f a; rm -rf b"` 里被引号包住的是**远程**命令（实际发生在 mn 上），本地只跑了 ssh；但段切分不认引号，把里面的 `rm -rf b` 切出来命中了 `bash(rm -rf /)`。现在改成先整串去引号（引号内的分隔符换成占位符）再切段：远程命令不再触发本地规则，而引号外的 `true; rm -rf /etc` 仍按段检查。 / Quoted remote commands are no longer treated as local ones; unquoted separators still split into segments.
+- 测试 75 → 76。 / Tests: 75 → 76.
