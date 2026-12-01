@@ -154,3 +154,7 @@ ode --test) + GitHub Actions CI.
 
 - **Command rules accept `*` globs.** A plain prefix cannot express grep's real argument order (`grep [opts] <pattern> <path>`), so `bash(grep -r * /)` now skips the pattern and blocks any absolute-path target. Patterns without `*` keep the strict prefix semantics; a trailing wildcard is implied. / 命令规则支持 `*` 通配：prefix 表达不了 grep 的真实参数顺序，`bash(grep -r * /)` 会跳过 pattern、拦住任意绝对路径目标。不含 `*` 仍是严格前缀匹配，末尾自动放开一段。
 - Default grep guards switched to the glob form, so `grep -rn root /etc/hosts` is caught while `grep -r error src` still passes. / 默认 grep 规则改用通配写法：`grep -rn root /etc/hosts` 能拦住，`grep -r error src` 照常放行。
+## 2.4.2
+
+- **`bash` gets the same dangerous-delete protection as `pwsh`.** The default deny list only carried `pwsh(rm -rf *)`, so on macOS/Linux — where DSH exposes `bash` — nothing guarded `rm -rf` at all. Added `bash(rm -rf /)`, `bash(rm -rf ~)`, the `-fr` / `-r -f` / `--recursive --force` spellings and the `sudo` variants. Absolute-path and home deletions are denied; project-relative ones (`rm -rf node_modules`) still pass. / 默认拒绝列表只有 `pwsh(rm -rf *)`，而 macOS/Linux 上 DSH 用的是 `bash`，危险删除完全没有防护。补上 `bash(rm -rf /)`、`bash(rm -rf ~)` 及 `-fr`/`-r -f`/`--recursive --force`/`sudo` 变体：绝对路径与家目录删除被拒，项目内的 `rm -rf node_modules` 照常放行。
+- Tests no longer pin an exact length for the default deny list. / 测试不再写死默认拒绝规则的数量。

@@ -155,7 +155,8 @@ test('GET /rules returns the default rule set', async () => {
   assert.ok(json.value.hard.length >= 16, 'built-in sensitive-path rules keep their place')
   assert.ok(json.value.hard.includes('write(.ssh)'))
   assert.ok(json.value.hard.includes('bash(find /)'), 'full-disk scan guard ships as a default')
-  assert.deepEqual(json.value.deny, ['pwsh(rm -rf *)'])
+  assert.ok(json.value.deny.includes('pwsh(rm -rf *)'), 'the upstream Windows rule stays')
+  assert.ok(json.value.deny.includes('bash(rm -rf /)'), 'bash gets the same protection on macOS/Linux')
 })
 
 test('POST /rules merges partial bodies over defaults (does not empty rules)', async () => {
@@ -165,7 +166,7 @@ test('POST /rules merges partial bodies over defaults (does not empty rules)', a
   assert.equal(json.value.enabled, false)
   assert.ok(json.value.hard.length >= 16, 'omitted fields keep defaults instead of being wiped')
   assert.ok(json.value.hard.includes('write(.ssh)'))
-  assert.equal(json.value.deny.length, 1)
+  assert.ok(json.value.deny.length >= 1, 'deny defaults survive a partial body')
 })
 
 test('POST /rules persists atomically and leaves valid JSON', async () => {
