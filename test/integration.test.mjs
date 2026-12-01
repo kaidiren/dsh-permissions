@@ -506,3 +506,12 @@ test('commands: workspace paths pass, escapes and outside paths are blocked', as
   const outside = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find /etc -name x' }, agent })
   assert.equal(outside.decision && outside.decision.kind, 'deny')
 })
+
+test('quoted paths are matched like unquoted ones', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-quote', header: { cwd: '/work' } } }
+  const quotedEscape = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find "/etc" -name x' }, agent })
+  assert.equal(quotedEscape.decision && quotedEscape.decision.kind, 'deny', 'quoted escape must not bypass the prefix rule')
+  const quotedInside = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find "/work/src" -name x' }, agent })
+  assert.notEqual(quotedInside.decision && quotedInside.decision.kind, 'deny', 'quoted workspace path is not an escape')
+})

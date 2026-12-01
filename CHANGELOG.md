@@ -171,3 +171,7 @@ ode --test) + GitHub Actions CI.
 - **相对路径逃逸也按越界处理。** `grep(pattern, path="../../etc")` 不是绝对路径，之前完全绕开 `grep(/)`；现在匹配前解析成绝对路径再判断，越界即拦。 / Relative escapes (`../../etc`) are resolved to absolute paths before matching, so they no longer bypass absolute-path rules.
 - **命令里的路径同样归一化。** `bash` 命令中的裸路径 token 先做工作区归一化再匹配：`find /work/src` 不再被当成全盘扫描，而 `find ../../etc`、`find /etc` 仍被拦。只影响匹配，实际执行的命令一字不改。 / Bare path tokens inside `bash` commands are normalized before matching (match-only; the executed command is untouched).
 - 测试 70 → 72。 / Tests: 70 → 72.
+## 2.4.6
+
+- **引号不再能绕过前缀规则。** `find "/etc"` 与 `find /etc` 是同一件事，但命令以 `find "` 开头，`bash(find /)` 这条前缀规则匹配不到。现在用于匹配的命令先去掉引号再做路径归一化：`find "/etc"` 被拦，`find "/work/src"`（工作区内）放行。只影响匹配，实际执行的命令一字不改。 / Quoted paths no longer bypass prefix rules; the match-only command drops quotes before path normalization.
+- 测试 72 → 73。 / Tests: 72 → 73.
