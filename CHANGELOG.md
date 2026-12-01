@@ -150,3 +150,7 @@ ode --test) + GitHub Actions CI.
 - **`glob` matches its `path` argument like `grep`.** `candidateArgs` only added `path` for `grep`, so `glob(/)` could never hit. / `glob` 与 `grep` 一样把 `path` 纳入匹配候选。
 - **Ships full-disk scan guards by default** (hard tier): `bash(find /)`, `bash(find ~)`, `bash(grep -r /)` and siblings, plus `grep(/)` / `glob(/)`. Project-relative searches (`find .`, `grep -r src`) stay allowed. / 默认内置全盘扫描拦截规则：命令里出现 `find /`、`grep -r /` 等，或内置 `glob`/`grep` 使用绝对路径，都会被拒；项目内相对路径不受影响。
 - Tests: 64 → 68 (bash key order, glob path, segment matching, bare star).
+## 2.4.1
+
+- **Command rules accept `*` globs.** A plain prefix cannot express grep's real argument order (`grep [opts] <pattern> <path>`), so `bash(grep -r * /)` now skips the pattern and blocks any absolute-path target. Patterns without `*` keep the strict prefix semantics; a trailing wildcard is implied. / 命令规则支持 `*` 通配：prefix 表达不了 grep 的真实参数顺序，`bash(grep -r * /)` 会跳过 pattern、拦住任意绝对路径目标。不含 `*` 仍是严格前缀匹配，末尾自动放开一段。
+- Default grep guards switched to the glob form, so `grep -rn root /etc/hosts` is caught while `grep -r error src` still passes. / 默认 grep 规则改用通配写法：`grep -rn root /etc/hosts` 能拦住，`grep -r error src` 照常放行。
