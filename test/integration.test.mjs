@@ -515,3 +515,26 @@ test('quoted paths are matched like unquoted ones', async () => {
   const quotedInside = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find "/work/src" -name x' }, agent })
   assert.notEqual(quotedInside.decision && quotedInside.decision.kind, 'deny', 'quoted workspace path is not an escape')
 })
+
+// ---------- 透明前缀 / 内层 shell / 变量展开 ----------
+test('transparent prefixes and nested shells do not hide a whole-disk scan', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-wrap', header: { cwd: '/work' } } }
+  const sudo = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'sudo find /etc -name x' }, agent })
+  assert.equal(sudo.decision && sudo.decision.kind, 'deny', 'sudo must not hide find /')
+  const bashC = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'bash -c "find /etc -name x"' }, agent })
+  assert.equal(bashC.decision && bashC.decision.kind, 'deny', 'bash -c payload must be checked')
+  const timeout = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'timeout 5 find /etc -name x' }, agent })
+  assert.equal(timeout.decision && timeout.decision.kind, 'deny', 'timeout wrapper must be stripped')
+  const inner = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'bash -c "find /work/src -name x"' }, agent })
+  assert.notEqual(inner.decision && inner.decision.kind, 'deny', 'nested workspace path stays allowed')
+})
+
+test('home-relative paths are expanded before matching', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-home', header: { cwd: '/work' } } }
+  const homeVar = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find $HOME -name x' }, agent })
+  assert.equal(homeVar.decision && homeVar.decision.kind, 'deny', '$HOME must expand to an absolute path')
+  const tilde = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find ~ -name x' }, agent })
+  assert.equal(tilde.decision && tilde.decision.kind, 'deny', '~ must expand to the home directory')
+})

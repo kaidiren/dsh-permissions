@@ -175,3 +175,8 @@ ode --test) + GitHub Actions CI.
 
 - **引号不再能绕过前缀规则。** `find "/etc"` 与 `find /etc` 是同一件事，但命令以 `find "` 开头，`bash(find /)` 这条前缀规则匹配不到。现在用于匹配的命令先去掉引号再做路径归一化：`find "/etc"` 被拦，`find "/work/src"`（工作区内）放行。只影响匹配，实际执行的命令一字不改。 / Quoted paths no longer bypass prefix rules; the match-only command drops quotes before path normalization.
 - 测试 72 → 73。 / Tests: 72 → 73.
+## 2.4.7
+
+- **包装与内层 shell 不再能藏住全盘扫描。** 匹配前剥离 `sudo`/`env`/`command`/`exec`/`nohup`/`nice`/`time`/`stdbuf`/`timeout N` 这些透明前缀，并把 `bash -c "…"` / `sh -c '…'` / `eval "…"` 的内层命令一起纳入匹配：`sudo find /etc`、`bash -c "find /etc"`、`timeout 5 find /etc` 都会被拦，而 `bash -c "find /work/src"` 照常放行。 / Wrappers no longer hide scans: transparent prefixes are stripped and nested shell payloads are matched too.
+- **`$HOME` / `${PWD}` / `~` 在匹配前展开。** `find $HOME`、`find ~` 现在与绝对路径写法等价，越界即拦。 / Home and PWD variables plus `~` are expanded before matching.
+- 测试 73 → 75。 / Tests: 73 → 75.
