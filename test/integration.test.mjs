@@ -485,3 +485,24 @@ test('paths outside the workspace still hit absolute-path rules', async () => {
   assert.equal(outside.decision && outside.decision.kind, 'deny')
   assert.match(JSON.stringify(outside.decision), /grep\(\/\)/)
 })
+
+// ---------- 相对逃逸与命令内路径归一化 ----------
+test('relative path escaping the workspace is blocked like an absolute one', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-rel', header: { cwd: '/work' } } }
+  const escape = await app.gate({ name: 'grep', arguments: { pattern: 'root', path: '../../etc/passwd' }, agent })
+  assert.equal(escape.decision && escape.decision.kind, 'deny', '../../ escape must not slip past absolute-path rules')
+  const insideEscape = await app.gate({ name: 'grep', arguments: { pattern: 'x', path: './src/../lib/a.ts' }, agent })
+  assert.notEqual(insideEscape.decision && insideEscape.decision.kind, 'deny', 'a path that stays inside is not an escape')
+})
+
+test('commands: workspace paths pass, escapes and outside paths are blocked', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-cmd', header: { cwd: '/work' } } }
+  const inside = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find /work/src -name x' }, agent })
+  assert.notEqual(inside.decision && inside.decision.kind, 'deny', 'a workspace path inside a command is not a whole-disk scan')
+  const relEscape = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find ../../etc -name x' }, agent })
+  assert.equal(relEscape.decision && relEscape.decision.kind, 'deny', 'relative escape still hits bash(find /)')
+  const outside = await app.gate({ name: 'bash', arguments: { description: 'd', command: 'find /etc -name x' }, agent })
+  assert.equal(outside.decision && outside.decision.kind, 'deny')
+})

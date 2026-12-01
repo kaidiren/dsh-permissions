@@ -166,3 +166,8 @@ ode --test) + GitHub Actions CI.
 
 - **绝对路径规则不再误伤工作区文件。** `grep(/)` / `glob(/)` 原来命中任何绝对 `path`，于是 `grep(pattern, path="/Users/…/lib/x.js")` 这种正常工作区查询也被当成全盘扫描拒掉。现在匹配前先把「落在会话工作区内的绝对路径」改写成工作区相对路径；真正越界的（`/etc`、其他项目目录、`..` 逃逸）保持绝对，照常拦截。实际下发给工具的参数不受影响。 / Absolute-path rules no longer misfire on workspace files: the engine now rewrites absolute paths inside the session workspace to workspace-relative ones before matching, while real escapes stay absolute and are still blocked.
 - 测试 68 → 70（新增工作区归一化用例）。 / Tests: 68 → 70 (workspace normalization).
+## 2.4.5
+
+- **相对路径逃逸也按越界处理。** `grep(pattern, path="../../etc")` 不是绝对路径，之前完全绕开 `grep(/)`；现在匹配前解析成绝对路径再判断，越界即拦。 / Relative escapes (`../../etc`) are resolved to absolute paths before matching, so they no longer bypass absolute-path rules.
+- **命令里的路径同样归一化。** `bash` 命令中的裸路径 token 先做工作区归一化再匹配：`find /work/src` 不再被当成全盘扫描，而 `find ../../etc`、`find /etc` 仍被拦。只影响匹配，实际执行的命令一字不改。 / Bare path tokens inside `bash` commands are normalized before matching (match-only; the executed command is untouched).
+- 测试 70 → 72。 / Tests: 70 → 72.
