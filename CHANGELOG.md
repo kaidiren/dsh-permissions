@@ -158,3 +158,7 @@ ode --test) + GitHub Actions CI.
 
 - **`bash` gets the same dangerous-delete protection as `pwsh`.** The default deny list only carried `pwsh(rm -rf *)`, so on macOS/Linux — where DSH exposes `bash` — nothing guarded `rm -rf` at all. Added `bash(rm -rf /)`, `bash(rm -rf ~)`, the `-fr` / `-r -f` / `--recursive --force` spellings and the `sudo` variants. Absolute-path and home deletions are denied; project-relative ones (`rm -rf node_modules`) still pass. / 默认拒绝列表只有 `pwsh(rm -rf *)`，而 macOS/Linux 上 DSH 用的是 `bash`，危险删除完全没有防护。补上 `bash(rm -rf /)`、`bash(rm -rf ~)` 及 `-fr`/`-r -f`/`--recursive --force`/`sudo` 变体：绝对路径与家目录删除被拒，项目内的 `rm -rf node_modules` 照常放行。
 - Tests no longer pin an exact length for the default deny list. / 测试不再写死默认拒绝规则的数量。
+## 2.4.3
+
+- **「已拦截 N」现在可点开，查看被拦的到底是什么。** 浮层原来一边显示规则累计命中数（hard+deny），一边显示最近 4 条决策（可能全是「兜底」fallback），两个口径不同，看着像自相矛盾。点开计数后列出最近被拦截的调用：命令内容、命中的规则原文、发生时间。 / The blocked counter is now clickable: it used to sit next to a "recent decisions" list that could be entirely fallback entries, which read as a contradiction. Expanding it lists the recent blocked calls with their command, the rule that matched, and the time.
+- 决策记录新增 `ts` 时间戳；历史日志行没有该字段时只是不显示时间，不影响读取。 / Decision records now carry `ts`; older log lines simply omit the timestamp.
