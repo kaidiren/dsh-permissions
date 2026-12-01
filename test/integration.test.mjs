@@ -466,3 +466,22 @@ test('decisions are appended to the history file', async () => {
   assert.equal(first.decision, 'deny')
   assert.equal(first.tool, 'pwsh')
 })
+
+// ---------- 工作区归一化：绝对路径只在越界时才命中 ----------
+test('workspace-internal absolute paths do not trip absolute-path rules', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-ws', header: { cwd: '/work' } } }
+  // 默认规则里有 grep(/)：工作区内的绝对路径必须先归一化成相对路径，否则会被误拦
+  const inside = await app.gate({ name: 'grep', arguments: { pattern: 'rm -rf', path: '/work/src/a.ts' }, agent })
+  assert.notEqual(inside.decision && inside.decision.kind, 'deny', 'workspace path must not be treated as an escape')
+  const relInside = await app.gate({ name: 'grep', arguments: { pattern: 'x', path: '/work' }, agent })
+  assert.notEqual(relInside.decision && relInside.decision.kind, 'deny')
+})
+
+test('paths outside the workspace still hit absolute-path rules', async () => {
+  const app = await boot()
+  const agent = { session: { id: 'session-ws2', header: { cwd: '/work' } } }
+  const outside = await app.gate({ name: 'grep', arguments: { pattern: 'root', path: '/etc/passwd' }, agent })
+  assert.equal(outside.decision && outside.decision.kind, 'deny')
+  assert.match(JSON.stringify(outside.decision), /grep\(\/\)/)
+})

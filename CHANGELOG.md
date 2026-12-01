@@ -162,3 +162,7 @@ ode --test) + GitHub Actions CI.
 
 - **「已拦截 N」现在可点开，查看被拦的到底是什么。** 浮层原来一边显示规则累计命中数（hard+deny），一边显示最近 4 条决策（可能全是「兜底」fallback），两个口径不同，看着像自相矛盾。点开计数后列出最近被拦截的调用：命令内容、命中的规则原文、发生时间。 / The blocked counter is now clickable: it used to sit next to a "recent decisions" list that could be entirely fallback entries, which read as a contradiction. Expanding it lists the recent blocked calls with their command, the rule that matched, and the time.
 - 决策记录新增 `ts` 时间戳；历史日志行没有该字段时只是不显示时间，不影响读取。 / Decision records now carry `ts`; older log lines simply omit the timestamp.
+## 2.4.4
+
+- **绝对路径规则不再误伤工作区文件。** `grep(/)` / `glob(/)` 原来命中任何绝对 `path`，于是 `grep(pattern, path="/Users/…/lib/x.js")` 这种正常工作区查询也被当成全盘扫描拒掉。现在匹配前先把「落在会话工作区内的绝对路径」改写成工作区相对路径；真正越界的（`/etc`、其他项目目录、`..` 逃逸）保持绝对，照常拦截。实际下发给工具的参数不受影响。 / Absolute-path rules no longer misfire on workspace files: the engine now rewrites absolute paths inside the session workspace to workspace-relative ones before matching, while real escapes stay absolute and are still blocked.
+- 测试 68 → 70（新增工作区归一化用例）。 / Tests: 68 → 70 (workspace normalization).
