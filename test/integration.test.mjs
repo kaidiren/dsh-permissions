@@ -152,7 +152,9 @@ test('GET /rules returns the default rule set', async () => {
   assert.equal(status, 200)
   assert.equal(json.ok, true)
   assert.equal(json.value.enabled, true)
-  assert.equal(json.value.hard.length, 16)
+  assert.ok(json.value.hard.length >= 16, 'built-in sensitive-path rules keep their place')
+  assert.ok(json.value.hard.includes('write(.ssh)'))
+  assert.ok(json.value.hard.includes('bash(find /)'), 'full-disk scan guard ships as a default')
   assert.deepEqual(json.value.deny, ['pwsh(rm -rf *)'])
 })
 
@@ -161,7 +163,8 @@ test('POST /rules merges partial bodies over defaults (does not empty rules)', a
   const { status, json } = await app.call('POST', '/api/dperm/rules', { enabled: false })
   assert.equal(status, 200)
   assert.equal(json.value.enabled, false)
-  assert.equal(json.value.hard.length, 16, 'omitted fields keep defaults instead of being wiped')
+  assert.ok(json.value.hard.length >= 16, 'omitted fields keep defaults instead of being wiped')
+  assert.ok(json.value.hard.includes('write(.ssh)'))
   assert.equal(json.value.deny.length, 1)
 })
 

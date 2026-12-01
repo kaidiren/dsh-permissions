@@ -37,14 +37,16 @@
 
 | 规则 | 含义 |
 |---|---|
-| `pwsh` | 该工具的全部调用 |
-| `pwsh(npm run)` | 首参以 `npm run` 开头 |
+| `bash` | 该工具的全部调用 |
+| `bash(find /)` | 命令以 `find /` 开头（复合命令先按 shell 分隔符切段，再逐段判断） |
 | `write(*.pem)` | 文件路径以 `.pem` 结尾 |
 | `write(*secret*)` | 文件路径包含 `secret` |
 | `write(.ssh)` | 路径任意位置出现 `.ssh` 片段 |
-| `pwsh(*)` | 全部调用（显式写法） |
+| `bash(*)` | 全部调用（显式写法） |
 
-非文件工具按首参原文做前缀匹配；`grep` 额外匹配其 `path` 参数。
+非文件工具按 `command`（`bash`/`pwsh`）或首参原文做前缀匹配，复合命令先切段再逐段判断；`grep` 与 `glob` 额外匹配其 `path` 参数。
+
+引擎默认已内置全盘扫描拦截（hard 级，不可豁免）：`bash(find /)`、`bash(find ~)`、`bash(grep -r /)` 等，以及绝对路径的 `grep(/)`、`glob(/)`；项目内的相对路径（`find .`、`grep -r src`）照常可用。
 
 ## 安装
 

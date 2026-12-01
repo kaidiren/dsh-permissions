@@ -158,3 +158,36 @@ test('regression: workspace entity id vs name irrelevant to matching', () => {
   const scopes = [{ source: 'ws:anything', set: { hard: [], deny: [], ask: [], allow: ['read'] } }]
   assert.equal(evaluateScopes(scopes, 'read', { file_path: 'x' }).action, 'allow')
 })
+
+// ---------- 回归：bash 取值 / glob 路径 / 命令子串匹配 ----------
+test('regression: bash uses command, not description (key-order independent)', () => {
+  // DSH 的 bash 工具 description 常排在 command 之前；旧实现按「首个字符串参数」取值，
+  // 规则匹配到的永远是 description，命令前缀规则全部失效。
+  const rule = { tool: 'bash', match: { value: 'find /' } }
+  assert.ok(matchRule(rule, 'bash', { description: 'list files', command: 'find / -name x' }))
+  assert.ok(matchRule(rule, 'bash', { command: 'find / -name x', description: 'list files' }))
+  assert.equal(matchRule(rule, 'bash', { description: 'find / in description', command: 'echo ok' }), false)
+  assert.equal(primaryArgOf('bash', { description: 'd', command: 'ls -la' }), 'ls -la')
+})
+
+test('glob: path participates in matching like grep', () => {
+  const rule = { tool: 'glob', match: { value: '/' } }
+  assert.ok(matchRule(rule, 'glob', { pattern: '**/*.ts', path: '/' }))
+  assert.ok(matchRule(rule, 'glob', { pattern: '**/*.ts', path: '/Users/me/src' }))
+  assert.equal(matchRule(rule, 'glob', { pattern: '**/*.ts', path: 'src' }), false)
+  assert.deepEqual(candidateArgs('glob', { pattern: 'p', path: '/x' }), ['p', '/x'])
+})
+
+test('command substring match: *x* catches fragments inside compound commands', () => {
+  const rule = { tool: 'bash', match: { value: 'find /' } }
+  assert.ok(matchRule(rule, 'bash', { command: 'find / -name x' }))
+  assert.ok(matchRule(rule, 'bash', { command: 'cd /tmp && find / -name x' }))
+  assert.ok(matchRule(rule, 'bash', { command: 'ls && find / -name y || true' }))
+  assert.ok(matchRule(rule, 'bash', { command: 'cd /tmp; find  /etc -name y' }))
+  assert.equal(matchRule(rule, 'bash', { command: 'find . -name x' }), false)
+  assert.equal(matchRule(rule, 'bash', { command: 'find src -name x' }), false)
+})
+
+test('bare star still matches every command', () => {
+  assert.ok(matchRule({ tool: 'bash', match: { value: '*' } }, 'bash', { command: 'anything at all' }))
+})

@@ -143,10 +143,10 @@ ode --test) + GitHub Actions CI.
 - Why not `fixed` + portal: the shipped `conversation.input.right` note about portal only constrains fixed overlays, and ours is anchored inside the composer. Moving to fixed would also require coordinate recomputation, outside-click that excludes the portal node, edge flipping, Escape handling and macOS `data-window-drag-exclude`. Revisit only if the badge moves into a clipping container or the panel needs to cover dialogs.
 - Placement updates bail out when nothing changed, so scrolling does not re-render on every event.
 
+## 2.4.0
 
-
-
-
-
-
-
+- **`bash` is matched by its command text, not by `description`.** The matcher only special-cased `pwsh`, so on macOS/Linux (where DSH exposes `bash`) it fell back to "first string argument" — which for DSH's bash tool is usually `description`. Every command rule (`bash(find /)`, `bash(npm run)`, …) silently never matched. / `bash` 工具改按 `command` 取值：旧实现只特判 `pwsh`，对 bash 会退化成「第一个字符串参数」（通常是 `description`），导致所有命令规则静默失效。
+- **Shell segments are matched individually.** Compound commands are split on `&&`, `||`, `;`, `|` before the prefix test, so `bash(find /)` also blocks `cd /tmp && find /`. A single segment keeps the strict "starts at the command start" semantics (leading whitespace still does not match). / 复合命令按 `&&` `||` `;` `|` 切段后再做前缀匹配，`cd /tmp && find /` 也能拦住；单段命令仍严格要求从行首匹配。
+- **`glob` matches its `path` argument like `grep`.** `candidateArgs` only added `path` for `grep`, so `glob(/)` could never hit. / `glob` 与 `grep` 一样把 `path` 纳入匹配候选。
+- **Ships full-disk scan guards by default** (hard tier): `bash(find /)`, `bash(find ~)`, `bash(grep -r /)` and siblings, plus `grep(/)` / `glob(/)`. Project-relative searches (`find .`, `grep -r src`) stay allowed. / 默认内置全盘扫描拦截规则：命令里出现 `find /`、`grep -r /` 等，或内置 `glob`/`grep` 使用绝对路径，都会被拒；项目内相对路径不受影响。
+- Tests: 64 → 68 (bash key order, glob path, segment matching, bare star).

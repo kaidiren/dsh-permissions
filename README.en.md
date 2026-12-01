@@ -44,7 +44,9 @@ Claude Code-style **permission rules engine** for [DeepSeek Harness](https://git
 | `write(.ssh)` | path segment `.ssh` anywhere |
 | `pwsh(*)` | every call (explicit) |
 
-Non-file tools match the raw first argument by prefix. `grep` additionally matches its `path` argument.
+Non-file tools match `command` (for `bash`/`pwsh`) or the raw first argument by prefix; compound commands are split on shell separators and each segment is tested. `grep` and `glob` additionally match their `path` argument.
+
+The engine ships full-disk scan guards by default (hard tier, not exemptable): `bash(find /)`, `bash(find ~)`, `bash(grep -r /)` and siblings, plus `grep(/)` / `glob(/)` for absolute paths. Project-relative searches (`find .`, `grep -r src`) keep working.
 
 ## Install
 
